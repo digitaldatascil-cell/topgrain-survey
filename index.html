@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>TopGrain® Field Survey</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --gd:#1a5c2a;--gm:#2d8a45;--gl:#e8f5ec;
+  --am:#c97a0a;--al:#fdf3e0;
+  --w:#fff;--g0:#f8f9fa;--g1:#f0f2f0;--g2:#dde2dc;--g4:#8fa38c;--g6:#445240;--g8:#1c271c;
+  --rd:#b83225;--rl:#fdecea;--bl:#174fa0;--bll:#e6eefa;
+  --r4:4px;--r8:8px;--r12:12px;--r16:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI','Noto Sans Devanagari',system-ui,sans-serif;background:var(--g1);color:var(--g8);min-height:100vh;padding-bottom:60px}
+
+/* BANNER */
+#banner-wrap{width:100%;background:#2a1650;overflow:hidden}
+#banner-img{width:100%;height:auto;display:block}
+#banner-fallback{
+  padding:20px 20px 18px;display:none;text-align:center;color:#fff;
+  background:linear-gradient(135deg,#1a5c2a 0%,#2d8a45 55%,#1e6d32 100%);
+  position:relative;
+}
+#banner-fallback::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 15% 50%,rgba(255,255,255,.07),transparent 60%),
+             radial-gradient(ellipse at 85% 30%,rgba(255,255,255,.05),transparent 50%);}
+#banner-fallback .bfi{position:relative;z-index:1}
+#banner-fallback .bfl{font-size:26px;font-weight:900;letter-spacing:1.5px;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+#banner-fallback .bfs{font-size:10px;opacity:.8;margin-top:3px;letter-spacing:.8px;text-transform:uppercase}
+#banner-fallback .bft{display:inline-block;margin-top:8px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:3px 12px;font-size:10px;letter-spacing:.5px}
+
+/* PROGRESS */
+#prog{background:var(--w);padding:10px 16px 8px;border-bottom:1px solid var(--g2);position:sticky;top:0;z-index:50;box-shadow:0 2px 6px rgba(0,0,0,.07)}
+.prow{display:flex;align-items:center;justify-content:center}
+.pdot{width:24px;height:24px;border-radius:50%;background:var(--g2);color:var(--g6);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .25s}
+.pdot.cur{background:var(--gm);color:#fff}.pdot.done{background:var(--gd);color:#fff}
+.pline{flex:1;height:2px;background:var(--g2);max-width:32px;transition:background .25s}.pline.done{background:var(--gd)}
+.plabs{display:flex;margin-top:4px}
+.plab{flex:1;font-size:9px;color:var(--g4);text-align:center;line-height:1.2}
+.plab.cur{color:var(--gm);font-weight:700}.plab.done{color:var(--gd)}
+
+/* LAYOUT */
+.wrap{max-width:500px;margin:0 auto;padding:0 12px}
+
+/* TABS */
+.tabs{display:flex;background:var(--w);border-radius:var(--r12);padding:3px;margin-top:12px;border:1px solid var(--g2);gap:3px}
+.tb{flex:1;padding:8px 4px;border:none;background:none;border-radius:9px;font-size:11px;font-weight:700;color:var(--g4);cursor:pointer;transition:all .2s}
+.tb.on{background:var(--gd);color:#fff}
+
+/* CARDS */
+.card{background:var(--w);border-radius:var(--r16);padding:18px 16px;margin-top:12px;border:1px solid var(--g2);box-shadow:0 1px 8px rgba(0,0,0,.06)}
+.ch{font-size:15px;font-weight:700;color:var(--gd);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ci2{width:26px;height:26px;background:var(--gl);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+
+/* SURVEY TYPE CARDS */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.tcard{border:2px solid var(--g2);border-radius:var(--r12);padding:16px 10px;text-align:center;cursor:pointer;transition:all .2s;background:var(--g0)}
+.tcard:hover{border-color:var(--gm);background:var(--gl)}
+.tcard.on{border-color:var(--gd);background:var(--gl)}
+.tcard .ico{font-size:28px;display:block;margin-bottom:7px}
+.tcard .lbl{font-size:13px;font-weight:700;color:var(--g8)}.tcard .sub{font-size:11px;color:var(--g6);margin-top:2px}
+.tcard.on .lbl{color:var(--gd)}
+
+/* MODAL */
+.modal-over{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:8000;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-box{background:#fff;border-radius:var(--r16);padding:26px 20px;width:100%;max-width:340px;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.modal-box .mico{font-size:32px;text-align:center;margin-bottom:8px}
+.modal-box h2{font-size:16px;color:var(--gd);margin-bottom:4px;text-align:center}
+.modal-box p{font-size:12px;color:var(--g6);margin-bottom:14px;line-height:1.5;text-align:center}
+
+/* FORM */
+.fg{margin-bottom:12px}
+.fl{display:block;font-size:11px;font-weight:700;color:var(--g6);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.req{color:var(--rd);margin-left:1px}
+.fi,.fsel{width:100%;padding:10px 12px;border:1.5px solid var(--g2);border-radius:var(--r8);font-size:14px;color:var(--g8);background:var(--w);font-family:inherit;transition:border-color .2s;appearance:none;-webkit-appearance:none}
+.fi:focus,.fsel:focus{outline:none;border-color:var(--gm);box-shadow:0 0 0 3px rgba(45,138,69,.1)}
+.fi[readonly]{background:var(--g0);color:var(--g6)}
+.selw{position:relative}.selw::after{content:'▾';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--g4);pointer-events:none;font-size:12px}
+.fta{width:100%;padding:10px 12px;border:1.5px solid var(--g2);border-radius:var(--r8);font-size:14px;color:var(--g8);background:var(--w);min-height:75px;resize:vertical;font-family:inherit}
+.fta:focus{outline:none;border-color:var(--gm);box-shadow:0 0 0 3px rgba(45,138,69,.1)}
+.ar2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* SECTION HEADER */
+.sh{background:var(--gd);color:#fff;padding:8px 13px;border-radius:var(--r8);font-size:11px;font-weight:700;margin:16px 0 10px;letter-spacing:.6px;text-transform:uppercase}
+
+/* RADIO / CHECKBOX */
+.rg,.cg{display:flex;flex-direction:column;gap:6px}
+.ri,.ci{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border:1.5px solid var(--g2);border-radius:var(--r8);cursor:pointer;transition:all .15s}
+.ri:hover,.ci:hover{border-color:var(--gm);background:var(--gl)}
+.ri.on,.ci.on{border-color:var(--gd);background:var(--gl)}
+.ri input,.ci input{width:15px;height:15px;margin-top:2px;accent-color:var(--gd);flex-shrink:0;cursor:pointer}
+.ri label,.ci label{font-size:13px;color:var(--g8);cursor:pointer;line-height:1.45}
+.ci label{display:block;white-space:normal}
+.ci label .hn{font-size:12px;color:var(--g6);display:block;margin-top:1px}
+
+/* RATING */
+.rscale{display:flex;gap:5px;flex-wrap:wrap}
+.rbtn{width:34px;height:34px;border:1.5px solid var(--g2);border-radius:var(--r8);font-size:12px;font-weight:700;cursor:pointer;background:var(--g0);color:var(--g6);transition:all .15s;display:flex;align-items:center;justify-content:center}
+.rbtn:hover{border-color:var(--gm);background:var(--gl)}.rbtn.on{border-color:var(--gd);background:var(--gd);color:#fff}
+.rlbs{display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:var(--g4)}
+
+/* CONDITIONAL */
+.cond{display:none;margin-top:8px;padding:10px 11px;background:var(--al);border-radius:var(--r8);border-left:3px solid var(--am)}
+.cond.show{display:block}
+
+/* SKIP */
+.skip-block{opacity:.38;pointer-events:none;user-select:none}
+
+/* NEW RECORD BOX */
+.nrbox{background:var(--al);border:2px solid var(--am);border-radius:var(--r12);padding:13px;margin-top:10px}
+.nrttl{font-size:13px;font-weight:700;color:var(--am);margin-bottom:9px}
+
+/* MOBILE SEARCH */
+.mobwrap input{width:100%;padding:11px 12px;border:1.5px solid var(--g2);border-radius:var(--r8);font-size:16px;color:var(--g8);letter-spacing:2px;font-family:monospace;transition:border-color .2s}
+.mobwrap input:focus{outline:none;border-color:var(--gm);box-shadow:0 0 0 3px rgba(45,138,69,.1)}
+.mobhint{font-size:12px;color:var(--g4);margin-top:4px;min-height:18px}
+
+/* BUTTONS */
+.btn{padding:11px 20px;border-radius:var(--r8);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;border:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.bp{background:var(--gd);color:#fff;width:100%;box-shadow:0 2px 6px rgba(0,0,0,.1)}.bp:hover{background:var(--gm)}.bp:active{transform:scale(.98)}
+.bs{background:var(--w);color:var(--g6);border:1.5px solid var(--g2)}.bs:hover{background:var(--g0)}
+.bam{background:var(--am);color:#fff;border:none;border-radius:var(--r8);font-size:13px;font-weight:700;padding:9px 15px;cursor:pointer}
+.bam:hover{background:#a86408}
+.bred{background:var(--rd);color:#fff;border:none;border-radius:var(--r8);font-size:13px;font-weight:700;padding:9px 14px;cursor:pointer}
+.brow{display:flex;gap:8px;margin-top:16px}.brow .bs{flex-shrink:0}.brow .bp{flex:1}
+
+/* ALERTS */
+.al2{padding:10px 13px;border-radius:var(--r8);font-size:13px;display:flex;align-items:flex-start;gap:7px;margin-top:8px}
+.al2.err{background:var(--rl);color:var(--rd);border:1px solid #f2b9b4}
+.al2.ok{background:var(--gl);color:var(--gd);border:1px solid #aed4b8}
+.al2.info{background:var(--bll);color:var(--bl);border:1px solid #aac4ee}
+.al2.warn{background:var(--al);color:var(--am);border:1px solid #e8c97a}
+
+/* UPLOAD ZONE */
+.upzone{border:2px dashed var(--g2);border-radius:var(--r12);padding:20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--g0)}
+.upzone:hover{border-color:var(--gm);background:var(--gl)}
+.upzone .uico{font-size:28px;margin-bottom:6px}.upzone p{font-size:13px;color:var(--g6)}.upzone small{font-size:11px;color:var(--g4)}
+.upzone input{display:none}
+.upresult{background:var(--gl);border:1px solid #aed4b8;border-radius:var(--r8);padding:10px 13px;margin-top:8px;font-size:12px;color:var(--gd);display:none;line-height:1.7}
+.upresult.show{display:block}
+.tag{display:inline-block;background:var(--gd);color:#fff;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:700;margin:2px 2px 2px 0}
+
+/* SUCCESS */
+.succ{text-align:center;padding:32px 16px}
+.succ-ico{width:64px;height:64px;background:var(--gl);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:28px}
+.succ h2{font-size:20px;color:var(--gd);margin-bottom:6px}.succ p{font-size:13px;color:var(--g6);line-height:1.6}
+.refid{background:var(--g1);border-radius:var(--r8);padding:8px 13px;font-size:11px;font-family:monospace;color:var(--g6);margin:12px 0;display:inline-block}
+.synctag{font-size:11px;padding:5px 10px;border-radius:20px;display:inline-block;margin-top:6px}
+.synctag.ok{background:var(--gl);color:var(--gd)}.synctag.fail{background:var(--rl);color:var(--rd)}
+
+/* WEBHOOK */
+.whbox{background:var(--bll);border:1.5px solid #aac4ee;border-radius:var(--r12);padding:13px;margin-top:10px}
+.whbox label{font-size:11px;font-weight:700;color:var(--bl);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:4px}
+.whbox input{width:100%;padding:8px 10px;border:1.5px solid #aac4ee;border-radius:var(--r8);font-size:11px;font-family:monospace;color:var(--g8);background:#fff}
+.whbox input:focus{outline:none;border-color:var(--bl)}
+.whst{font-size:11px;margin-top:4px;min-height:15px}
+
+/* ADMIN TABLE */
+.atbl{width:100%;border-collapse:collapse;font-size:11px;display:block;overflow-x:auto;margin-top:8px}
+.atbl th{background:var(--gd);color:#fff;padding:6px 8px;text-align:left;white-space:nowrap}
+.atbl td{padding:6px 8px;border-bottom:1px solid var(--g1);white-space:nowrap}
+.atbl tr:hover td{background:var(--gl)}
+.bdg{padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700}
+.bF{background:var(--gl);color:var(--gd)}.bD{background:var(--al);color:var(--am)}.bN{background:#fff3cd;color:#7a6000;font-size:9px;margin-left:3px}
+
+/* LOCK OVERLAY */
+.lkover{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.lkbox{background:#fff;border-radius:var(--r16);padding:28px 22px;width:100%;max-width:320px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+.lkbox .lkico{font-size:40px;margin-bottom:10px}
+.lkbox h2{font-size:18px;color:var(--gd);margin-bottom:4px}
+.lkbox p{font-size:12px;color:var(--g6);margin-bottom:14px;line-height:1.5}
+.lkbox input{width:100%;padding:10px;border:1.5px solid var(--g2);border-radius:var(--r8);font-size:16px;text-align:center;letter-spacing:4px;margin-bottom:6px;font-family:inherit}
+.lkbox input:focus{outline:none;border-color:var(--gm)}
+.lkerr{font-size:11px;color:var(--rd);min-height:15px;margin-bottom:8px}
+.lkcanc{background:none;border:none;font-size:12px;color:var(--g4);cursor:pointer;margin-top:8px;display:block;width:100%;padding:4px}
+
+/* SUBMITTER BADGE */
+.sub-badge{background:var(--gl);border:1px solid #aed4b8;border-radius:var(--r8);padding:8px 12px;font-size:12px;color:var(--gd);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.sub-badge button{margin-left:auto;background:none;border:none;font-size:11px;color:var(--gm);cursor:pointer;font-weight:700;padding:0}
+
+/* MISC */
+.hidden{display:none!important}
+.srow{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.lbtn{font-size:11px;padding:4px 9px;border:1px solid var(--g2);border-radius:var(--r8);background:var(--g0);cursor:pointer;color:var(--g6)}
+.rnote{font-size:11px;color:var(--g4);margin:-6px 0 12px}
+.terrinfo{background:var(--bll);border:1px solid #aac4ee;border-radius:var(--r8);padding:8px 12px;font-size:12px;color:var(--bl);margin-top:8px;display:none}
+@media(max-width:380px){.ar2{grid-template-columns:1fr}}
+
+/* FOOTER */
+.foot{max-width:500px;margin:22px auto 0;padding:14px 12px;text-align:center;font-size:13px;font-weight:600;color:var(--g6);border-top:1px solid var(--g2)}
+
+/* SELFIE */
+.selfie-box{position:relative;width:100%;aspect-ratio:3/4;max-height:420px;background:#101510;border-radius:var(--r12);overflow:hidden;display:flex;align-items:center;justify-content:center;border:2px dashed var(--g2)}
+.selfie-box.live,.selfie-box.done{border:2px solid var(--gd)}
+.selfie-box video,.selfie-box img{width:100%;height:100%;object-fit:cover;display:block}
+.selfie-box video{transform:scaleX(-1)}
+.selfie-box img{object-fit:contain}
+.selfie-ph{color:#9fb59c;font-size:13px;text-align:center;padding:16px;line-height:1.6}
+.selfie-ph .big{font-size:38px;display:block;margin-bottom:6px}
+.selfie-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.selfie-btns .btn{flex:1;min-width:120px}
+.geo-info{margin-top:8px;font-size:12px;padding:8px 11px;border-radius:var(--r8);background:var(--g0);color:var(--g6);border:1px solid var(--g2);line-height:1.5}
+.geo-info.ok{background:var(--gl);color:var(--gd);border-color:#aed4b8}
+.geo-info.bad{background:var(--rl);color:var(--rd);border-color:#f2b9b4}
+</style>
+</head>
+<body>
+
+<!-- BANNER -->
+<div id="banner-wrap">
+  <img id="banner-img" src="banner.jpg" alt="TopGrain"
+    onerror="this.style.display='none';document.getElementById('banner-fallback').style.display='block'">
+  <div id="banner-fallback">
+    <div class="bfi">
+      <div class="bfl">TopGrain®</div>
+      <div class="bfs">टॉपग्रेन · दाने भरने की तकनीक</div>
+      <div class="bft">🌾 Field Survey System</div>
+    </div>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div id="prog">
+  <div class="prow">
+    <div class="pdot cur" id="d1">1</div><div class="pline" id="l1"></div>
+    <div class="pdot" id="d2">2</div><div class="pline" id="l2"></div>
+    <div class="pdot" id="d3">3</div><div class="pline" id="l3"></div>
+    <div class="pdot" id="d4">4</div>
+  </div>
+  <div class="plabs">
+    <span class="plab cur" id="lb1">Location</span>
+    <span class="plab" id="lb2">Farmer</span>
+    <span class="plab" id="lb3">Survey</span>
+    <span class="plab" id="lb4">Done</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tb on" id="tbS" onclick="showTab('S',this)">📋 Survey</button>
+    <button class="tb"   id="tbA" onclick="needAdmin('A',this)">📊 Admin</button>
+    <button class="tb"   id="tbU" onclick="needAdmin('U',this)">⬆️ Upload</button>
+  </div>
+
+  <!-- ═══ SURVEY ═══ -->
+  <div id="tab-S">
+
+    <!-- STEP 1 - location -->
+    <div id="s1" class="card">
+      <div class="ch"><span class="ci2">📍</span>Select Location</div>
+      <div id="subBadge" class="sub-badge hidden">
+        <span>🧑</span><span id="subBadgeTxt"></span>
+        <button onclick="openSubmitterModal()">Edit</button>
+      </div>
+      <p class="rnote" id="dsNote">Loading from master data…</p>
+      <div class="fg">
+        <label class="fl">State <span class="req">*</span></label>
+        <div class="selw"><select class="fsel" id="selState" onchange="onState()"><option value="">-- Select State --</option></select></div>
+      </div>
+      <div class="fg">
+        <label class="fl">Region <span class="req">*</span></label>
+        <div class="selw"><select class="fsel" id="selRegion" onchange="onRegion()"><option value="">-- Select Region --</option></select></div>
+      </div>
+      <div class="fg">
+        <label class="fl">Territory <span class="req">*</span></label>
+        <div class="selw"><select class="fsel" id="selTerr" onchange="onTerr()"><option value="">-- Select Territory --</option></select></div>
+        <div class="terrinfo" id="terrInfo"></div>
+      </div>
+      <div id="e1" class="al2 err hidden">⚠️ Please select State, Region and Territory.</div>
+      <button class="btn bp" style="margin-top:13px" onclick="go(2)">Continue →</button>
+    </div>
+
+    <!-- STEP 2 - find by mobile -->
+    <div id="s2" class="card hidden">
+      <div class="ch"><span class="ci2">📱</span>Find Farmer by Mobile</div>
+      <p style="font-size:12px;color:var(--g6);margin-bottom:12px;line-height:1.5">
+        Enter the 10-digit mobile number. Details auto-fill if found. Each mobile can be submitted only once.
+      </p>
+      <div class="fg">
+        <label class="fl">Mobile Number <span class="req">*</span></label>
+        <div class="mobwrap">
+          <input type="tel" id="mobIn" maxlength="10" placeholder="Enter 10-digit number"
+            autocomplete="off" inputmode="numeric" oninput="onMob(this.value)">
+        </div>
+        <div class="mobhint" id="mobHint">Enter 10 digits to search</div>
+      </div>
+
+      <!-- found -->
+      <div id="foundBox" class="hidden">
+        <div class="al2 ok" id="foundBadge"></div>
+        <div class="ar2" style="margin-top:10px">
+          <div class="fg"><label class="fl">Name</label><input type="text" class="fi" id="afName" readonly></div>
+          <div class="fg"><label class="fl">Mobile</label><input type="text" class="fi" id="afMob" readonly></div>
+        </div>
+        <div class="ar2">
+          <div class="fg"><label class="fl">Village</label><input type="text" class="fi" id="afVil" readonly></div>
+          <div class="fg"><label class="fl">Territory</label><input type="text" class="fi" id="afTerr" readonly></div>
+        </div>
+      </div>
+
+      <!-- not found -->
+      <div id="nfBox" class="hidden">
+        <div class="al2 warn">📵 Not found - add as new record below.</div>
+        <div class="nrbox">
+          <div class="nrttl">➕ Add New Farmer</div>
+          <div class="fg"><label class="fl">Full Name <span class="req">*</span></label><input type="text" class="fi" id="nrName" placeholder="Enter full name"></div>
+          <div class="fg"><label class="fl">Village / Location <span class="req">*</span></label><input type="text" class="fi" id="nrVil" placeholder="Village or town"></div>
+          <div id="nrErr" class="al2 err hidden" style="margin:0 0 8px"></div>
+          <button class="bam" onclick="confirmNew()">✓ Confirm &amp; Proceed</button>
+        </div>
+      </div>
+
+      <div id="newTag" class="al2 warn hidden" style="margin-top:8px">🆕 Newly added - not in master dataset</div>
+      <div id="e2" class="al2 err hidden">⚠️ Please enter mobile number and confirm the record.</div>
+      <div class="brow">
+        <button class="btn bs" onclick="go(1)">← Back</button>
+        <button class="btn bp" onclick="go(3)">Continue →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3 - questions -->
+    <div id="s3" class="card hidden">
+      <div class="ch"><span class="ci2">📋</span>Farmer Survey Questions</div>
+
+      <div id="FQ">
+        <div class="sh">Section A - TopGrain® Application</div>
+
+        <!-- Q1 -->
+        <div class="fg">
+          <label class="fl">Q1. Have you applied TopGrain® ? <span class="req">*</span></label>
+          <div class="rg">
+            <label class="ri" onclick="pickR(this);onApplied('Yes')"><input type="radio" name="q1_applied" value="Yes"><label>a. Yes</label></label>
+            <label class="ri" onclick="pickR(this);onApplied('No')"><input type="radio" name="q1_applied" value="No"><label>b. No (skips to selfie)</label></label>
+          </div>
+        </div>
+
+        <div id="fRest">
+          <!-- Q2 -->
+          <div class="fg">
+            <label class="fl">Q2. Source of information for TopGrain® <span class="req">*</span></label>
+            <div class="rg">
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q2_info_source" value="Sumitomo Representative"><label>a. Sumitomo Representative</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q2_info_source" value="Dealer"><label>b. Dealer</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q2_info_source" value="Social Media"><label>c. Social Media</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q2_info_source" value="Peer Farmer"><label>d. Peer Farmer</label></label>
+            </div>
+          </div>
+
+          <!-- Q3 when -->
+          <div class="fg">
+            <label class="fl">Q3. When did you apply TopGrain® ? <span class="req">*</span></label>
+            <div class="rg">
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q3_when_applied" value="At the time of Heading Stage"><label>a. At the time of Heading Stage</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q3_when_applied" value="Panicle Initiation Stage"><label>b. Panicle Initiation Stage</label></label>
+            </div>
+          </div>
+
+          <div class="sh">Section B - Benefits &amp; Results</div>
+
+          <!-- Q4 benefits MULTI-SELECT -->
+          <div class="fg">
+            <label class="fl">Q4. Key benefits after applying TopGrain® (select all that apply) <span class="req">*</span></label>
+            <div class="cg" id="benefitsCG">
+              <label class="ci" onclick="pickC(this)">
+                <input type="checkbox" name="q4_benefits" value="Better Grain Filling - दानों का बेहतर भराव">
+                <label><strong>1. Better Grain Filling</strong><span class="hn">दानों का बेहतर भराव - अधिक भराव से बेहतर गुणवत्ता और एकसमान आकार</span></label>
+              </label>
+              <label class="ci" onclick="pickC(this)">
+                <input type="checkbox" name="q4_benefits" value="Better Grain Weight - दानों का बेहतर वज़न">
+                <label><strong>2. Better Grain Weight</strong><span class="hn">दानों का बेहतर वज़न - ज़्यादा मुनाफ़े के लिए भारी दाने</span></label>
+              </label>
+              <label class="ci" onclick="pickC(this)">
+                <input type="checkbox" name="q4_benefits" value="Higher Yield Potential - अधिक उपज क्षमता">
+                <label><strong>3. Higher Yield Potential</strong><span class="hn">अधिक उपज क्षमता - अधिक मुनाफ़े के लिए अधिक पैदावार</span></label>
+              </label>
+              <label class="ci" onclick="pickC(this)">
+                <input type="checkbox" name="q4_benefits" value="None of the Above - ऊपर दिए गए में से कोई भी नहीं">
+                <label><strong>4. None of the Above</strong><span class="hn">ऊपर दिए गए में से कोई भी नहीं</span></label>
+              </label>
+            </div>
+          </div>
+
+          <!-- Q5 yield -->
+          <div class="fg">
+            <label class="fl">Q5. Did you get increase in yield? <span class="req">*</span></label>
+            <div class="rg">
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q5_yield_increase" value="Yes"><label>a. Yes</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q5_yield_increase" value="No"> <label>b. No</label></label>
+            </div>
+          </div>
+
+          <div class="sh">Section C - Application Details</div>
+
+          <!-- Q6 dose -->
+          <div class="fg">
+            <label class="fl">Q6. Dose of TopGrain® applied <span class="req">*</span></label>
+            <div class="rg">
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q6_dose" value="25 gm per acre"><label>a. 25 gm per acre</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q6_dose" value="25 gm per acre with adjuvant"><label>b. 25 gm per acre with adjuvant</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q6_dose" value="50 gm per acre"><label>c. 50 gm per acre</label></label>
+            </div>
+          </div>
+
+          <!-- Q7 water -->
+          <div class="fg">
+            <label class="fl">Q7. Water volume applied per acre <span class="req">*</span></label>
+            <div class="rg">
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q7_water_volume" value="120 lit"><label>a. 120 lit</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q7_water_volume" value="200 lit"><label>b. 200 lit</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q7_water_volume" value="150 lit"><label>c. 150 lit</label></label>
+            </div>
+          </div>
+
+          <!-- Q8 sprayer -->
+          <div class="fg">
+            <label class="fl">Q8. Sprayer type used <span class="req">*</span></label>
+            <div class="rg">
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q8_sprayer_type" value="Battery Sprayer"><label>a. Battery Sprayer</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q8_sprayer_type" value="Power Sprayer">  <label>b. Power Sprayer</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q8_sprayer_type" value="Boom Sprayer">   <label>c. Boom Sprayer</label></label>
+            </div>
+          </div>
+
+          <!-- Q9 tank mix -->
+          <div class="fg">
+            <label class="fl">Q9. Tank mix partner (if any)</label>
+            <textarea class="fta" name="q9_tank_mix" placeholder="a. ___________&#10;b. ___________"></textarea>
+          </div>
+
+          <div class="sh">Section D - Overall Feedback</div>
+
+          <!-- Q10 satisfaction -->
+          <div class="fg">
+            <label class="fl">Q10. Satisfaction level of TopGrain® at the time of harvesting (1-10) <span class="req">*</span></label>
+            <div class="rscale" id="fRat">
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',1)">1</button>
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',2)">2</button>
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',3)">3</button>
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',4)">4</button>
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',5)">5</button>
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',6)">6</button>
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',7)">7</button>
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',8)">8</button>
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',9)">9</button>
+              <button class="rbtn" type="button" onclick="setRat('fRat','q10_satisfaction',10)">10</button>
+            </div>
+            <div class="rlbs"><span>1 = Very Poor</span><span>10 = Highly Satisfied</span></div>
+            <input type="hidden" name="q10_satisfaction" id="hq10">
+          </div>
+
+          <!-- Q11 wheat -->
+          <div class="fg">
+            <label class="fl">Q11. Will you use TopGrain® in the upcoming wheat season also? <span class="req">*</span></label>
+            <div class="rg">
+              <label class="ri" onclick="pickR(this);showCond('wheatStageBox')"><input type="radio" name="q11_use_in_wheat" value="Yes"><label>a. Yes</label></label>
+              <label class="ri" onclick="pickR(this);hideCond('wheatStageBox');clearWheatStage()"><input type="radio" name="q11_use_in_wheat" value="No"> <label>b. No</label></label>
+            </div>
+            <div class="cond" id="wheatStageBox">
+              <label class="fl" style="margin-bottom:7px">गेहूं में TopGrain® - उपयोग की अवस्था</label>
+              <div class="rg">
+                <label class="ri" onclick="pickR(this)"><input type="radio" name="q11_wheat_stage" value="50% Milking Stage"><label>a. 50% Milking Stage</label></label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Q12 promote -->
+          <div class="fg">
+            <label class="fl">Q12. Will you promote TopGrain® to other farmers? <span class="req">*</span></label>
+            <div class="rg">
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q12_promote" value="Yes"><label>a. Yes</label></label>
+              <label class="ri" onclick="pickR(this)"><input type="radio" name="q12_promote" value="No"> <label>b. No</label></label>
+            </div>
+          </div>
+        </div><!-- /fRest -->
+
+        <!-- Q13 SELFIE (always required, never greyed out) -->
+        <div class="sh">Section E - Selfie with Farmer</div>
+        <div class="fg">
+          <label class="fl">Q13. Selfie with Farmer <span class="req">*</span></label>
+          <div class="selfie-box" id="selfieBox">
+            <video id="camVideo" autoplay playsinline muted class="hidden"></video>
+            <img id="selfiePrev" class="hidden" alt="Selfie preview">
+            <div class="selfie-ph" id="selfiePh"><span class="big">🤳</span>Tap <strong>Open Camera</strong> and take a selfie together with the farmer.<br>Location is captured automatically with the photo.</div>
+          </div>
+          <div class="selfie-btns">
+            <button type="button" class="btn bp" id="btnOpenCam" onclick="openCam()">📷 Open Camera</button>
+            <button type="button" class="btn bp hidden" id="btnCapture" onclick="capturePhoto()">⚪ Click Photo</button>
+            <button type="button" class="btn bs hidden" id="btnRetake" onclick="retakePhoto()">🔄 Retake</button>
+          </div>
+          <div class="geo-info hidden" id="geoInfo"></div>
+          <input type="file" id="selfieFile" accept="image/*" capture="user" class="hidden" onchange="onFallbackFile(event)">
+          <canvas id="selfieCanvas" class="hidden"></canvas>
+        </div>
+      </div><!-- /FQ -->
+
+      <div id="e3" class="al2 err hidden">⚠️ Please fill all required fields.</div>
+      <div class="brow">
+        <button class="btn bs" onclick="go(2)">← Back</button>
+        <button class="btn bp" id="btnSubmit" onclick="submitSurvey()">✓ Submit Survey</button>
+      </div>
+    </div><!-- /s3 -->
+
+    <!-- STEP 4 - done -->
+    <div id="s4" class="card hidden">
+      <div class="succ">
+        <div class="succ-ico">✅</div>
+        <h2>Survey Submitted!</h2>
+        <p>Response recorded successfully.</p>
+        <div class="refid" id="refid"></div>
+        <div id="syncInd"></div>
+        <p style="font-size:11px;color:var(--g4);margin-top:10px">This mobile number is now locked - cannot be re-submitted.</p>
+        <button class="btn bp" style="margin-top:20px" onclick="reset()">+ Start New Survey</button>
+      </div>
+    </div>
+
+  </div><!-- /tab-S -->
+
+  <!-- ═══ ADMIN ═══ -->
+  <div id="tab-A" class="hidden">
+    <div class="card">
+      <div class="srow">
+        <div class="ch" style="margin:0"><span class="ci2">📊</span>Dashboard</div>
+        <button class="lbtn" onclick="logout()">🔓 Logout</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+        <div style="background:var(--gl);border-radius:var(--r8);padding:12px;text-align:center"><div style="font-size:24px;font-weight:800;color:var(--gd)" id="stT">0</div><div style="font-size:10px;color:var(--gm)">Total</div></div>
+        <div style="background:var(--al);border-radius:var(--r8);padding:12px;text-align:center"><div style="font-size:24px;font-weight:800;color:var(--am)" id="stTd">0</div><div style="font-size:10px;color:var(--am)">Today</div></div>
+      </div>
+
+      <div class="whbox">
+        <label>🔗 Google Sheets Webhook URL</label>
+        <input type="url" id="whIn" placeholder="Paste Apps Script Web App URL…" oninput="saveWH()">
+        <div class="whst" id="whSt"></div>
+      </div>
+      <div class="al2 info" style="font-size:11px;margin-top:8px">
+        ℹ️ <strong>Make it permanent for all devices:</strong> After setting URL here, also paste it into the HTML file at <code>const BAKED_WH = 'https://script.google.com/macros/s/AKfycbzyq4CVbzHTPlok4ZJHt3Jidb8LBZ-ye-HSl8wrXwAQIBxzHhp7uxAeZu26wxZV0uJm/exec'</code> before re-deploying to GitHub/Netlify.
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn bp" style="width:auto;font-size:13px;padding:9px 15px" onclick="exportCSV()">⬇ Export Full CSV</button>
+        <button class="bred" onclick="clearSubs()">🗑 Reset Local Data</button>
+      </div>
+
+      <div id="emptyA" style="text-align:center;padding:24px;color:var(--g4);font-size:13px">No submissions yet.</div>
+      <div style="overflow-x:auto;display:none" id="tWrap">
+        <table class="atbl">
+          <thead><tr><th>#</th><th>Ref</th><th>Time</th><th>Submitter</th><th>Name</th><th>Mobile</th><th>Territory</th><th>Lat, Long</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ UPLOAD ═══ -->
+  <div id="tab-U" class="hidden">
+    <div class="card">
+      <div class="srow">
+        <div class="ch" style="margin:0"><span class="ci2">🌾</span>Farmer Master Data</div>
+        <button class="lbtn" onclick="logout()">🔓 Logout</button>
+      </div>
+      <p style="font-size:12px;color:var(--g6);line-height:1.5;margin-bottom:10px">
+        Columns: <strong>Territory · Farmer Name · Mobile Number · Village · State · Region</strong>
+      </p>
+      <div class="al2 info" style="font-size:12px;margin-bottom:10px">
+        💡 <strong>To make data live for ALL devices:</strong> After uploading here, paste this data into your Google Sheet → <strong>Farmer Master</strong> tab. The app fetches from Google Sheets automatically on every load.
+      </div>
+      <div class="upzone" onclick="Q('fXls').click()">
+        <div class="uico">📊</div><p>Upload Farmer Excel</p><small>.xlsx or .xls</small>
+        <input type="file" id="fXls" accept=".xlsx,.xls" onchange="loadXLS(event)">
+      </div>
+      <div class="upresult" id="fUpRes"></div>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<div class="foot">📞 Need help ? Call Kanhai K</div>
+
+<!-- SUBMITTER MODAL -->
+<div class="modal-over hidden" id="subModal">
+  <div class="modal-box">
+    <div class="mico">🧑‍💼</div>
+    <h2>Who is Submitting?</h2>
+    <p>Enter your name and email before filling the survey. This is mandatory.</p>
+    <div class="fg">
+      <label class="fl">Your Full Name <span class="req">*</span></label>
+      <input type="text" class="fi" id="subName" placeholder="Enter your full name" autocomplete="name">
+    </div>
+    <div class="fg">
+      <label class="fl">Your Email Address <span class="req">*</span></label>
+      <input type="email" class="fi" id="subEmail" placeholder="yourname@company.com" inputmode="email">
+    </div>
+    <div id="subErr" class="al2 err hidden" style="margin-bottom:10px">⚠️ Name and valid email are required.</div>
+    <button class="btn bp" onclick="confirmSubmitter()">Confirm &amp; Continue →</button>
+  </div>
+</div>
+
+<!-- LOCK OVERLAY -->
+<div class="lkover hidden" id="lkOver">
+  <div class="lkbox">
+    <div class="lkico">🔐</div>
+    <h2>Admin Access</h2>
+    <p>Enter the admin password to continue.</p>
+    <input type="password" id="lkPw" placeholder="••••••••" onkeydown="if(event.key==='Enter')chkPw()">
+    <div class="lkerr" id="lkErr"></div>
+    <button class="btn bp" onclick="chkPw()">Unlock →</button>
+    <button class="lkcanc" onclick="closeLk()">Cancel</button>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════
+   CONFIG
+   ▶ Paste your Apps Script Web App URL below (see SETUP GUIDE).
+   ▶ Re-upload this file to GitHub/Netlify after setting this.
+════════════════════════════════════ */
+const ADMIN_PW = 'TopGrain@2025';
+const BAKED_WH = ''; // ← PASTE YOUR WEB APP URL HERE (between the quotes)
+
+/* ════════════════════════════════════
+   STATE
+════════════════════════════════════ */
+let step=1, selRec=null, isNew=false, adminOK=false, pendT=null;
+let fDS=[];
+let submitterName='', submitterEmail='', submitterConfirmed=false;
+let subs    = JSON.parse(localStorage.getItem('tg_subs')||'[]');
+let subMobs = new Set(JSON.parse(localStorage.getItem('tg_mobs')||'[]'));
+let WH      = BAKED_WH || localStorage.getItem('tg_wh') || '';
+// selfie state
+let camStream=null, selfie=null;   // selfie = {dataUrl, lat, lon, acc, takenAt}
+
+/* ════════════════════════════════════
+   INIT
+════════════════════════════════════ */
+window.onload = async () => {
+  openSubmitterModal();               // submitter details are mandatory before starting
+  if (WH) {
+    Q('whIn').value = WH;
+    setWhSt('⏳ Loading master data from Google Sheets…','var(--am)');
+    await fetchMaster();
+  } else {
+    rebuildDDs();
+  }
+  updateStats();
+};
+window.addEventListener('pagehide', stopCam);
+
+/* ════════════════════════════════════
+   FETCH MASTER FROM GOOGLE SHEETS
+════════════════════════════════════ */
+async function fetchMaster() {
+  try {
+    const fr = await fetch(WH+'?action=farmer_master').then(r=>r.json());
+    fDS = (fr.status==='ok'&&fr.data&&fr.data.length) ? fr.data : [];
+    const ft=uniq(fDS.map(r=>r.territory)).length;
+    const fr2=uniq(fDS.map(r=>r.region)).length;
+    const fs=uniq(fDS.map(r=>r.state)).length;
+    setWhSt(fDS.length===0?'⚠️ Connected, but the Farmer Master sheet is empty':`✅ ${fDS.length} farmer records · ${ft} territories · ${fr2} regions · ${fs} states`,fDS.length?'var(--gd)':'var(--am)');
+    rebuildDDs();
+  } catch(e) {
+    fDS=[]; rebuildDDs();
+    setWhSt('⚠️ Could not reach Google Sheets - no master data loaded','var(--rd)');
+  }
+}
+
+/* ════════════════════════════════════
+   SUBMITTER MODAL
+════════════════════════════════════ */
+function openSubmitterModal(){
+  Q('subName').value=submitterName;
+  Q('subEmail').value=submitterEmail;
+  Q('subErr').classList.add('hidden');
+  Q('subModal').classList.remove('hidden');
+  setTimeout(()=>Q('subName').focus(),100);
+}
+
+function confirmSubmitter(){
+  const nm=Q('subName').value.trim();
+  const em=Q('subEmail').value.trim();
+  if(!nm||!em||!em.includes('@')||!em.includes('.')){Q('subErr').classList.remove('hidden');return;}
+  submitterName=nm; submitterEmail=em; submitterConfirmed=true;
+  Q('subModal').classList.add('hidden');
+  Q('subBadgeTxt').textContent=nm+' ('+em+')';
+  Q('subBadge').classList.remove('hidden');
+}
+
+/* ════════════════════════════════════
+   ADMIN LOCK
+════════════════════════════════════ */
+function needAdmin(t,btn){
+  if(adminOK){showTab(t,btn);return;}
+  pendT={t,btn};Q('lkPw').value='';Q('lkErr').textContent='';
+  Q('lkOver').classList.remove('hidden');
+  setTimeout(()=>Q('lkPw').focus(),100);
+}
+function chkPw(){
+  if(Q('lkPw').value===ADMIN_PW){
+    adminOK=true;Q('lkOver').classList.add('hidden');
+    if(pendT){showTab(pendT.t,pendT.btn);pendT=null;}
+  } else {Q('lkErr').textContent='❌ Wrong password';Q('lkPw').value='';Q('lkPw').focus();}
+}
+function closeLk(){Q('lkOver').classList.add('hidden');pendT=null;}
+function logout(){adminOK=false;showTab('S',Q('tbS'));}
+
+/* ════════════════════════════════════
+   WEBHOOK
+════════════════════════════════════ */
+function saveWH(){
+  WH=Q('whIn').value.trim();
+  localStorage.setItem('tg_wh',WH);
+  if(WH){setWhSt('⏳ Loading master data…','var(--am)');fetchMaster();}
+  else setWhSt('','');
+}
+function setWhSt(m,c){Q('whSt').textContent=m;Q('whSt').style.color=c;}
+
+/* ════════════════════════════════════
+   TABS
+════════════════════════════════════ */
+function showTab(t,btn){
+  ['S','A','U'].forEach(x=>Q('tab-'+x).classList.add('hidden'));
+  Q('tab-'+t).classList.remove('hidden');
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));
+  (btn||Q('tb'+t)).classList.add('on');
+  if(t==='A')updateStats();
+}
+
+/* ════════════════════════════════════
+   STEP NAV
+════════════════════════════════════ */
+function go(n){
+  if(n>step&&!valid(step))return;
+  if(step===3&&n!==3)stopCam();
+  step=n; showStep(n);
+}
+
+function showStep(n){
+  [1,2,3,4].forEach(i=>Q('s'+i).classList.toggle('hidden',i!==n));
+  updProg(n);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function valid(n){
+  document.querySelectorAll('.al2.err').forEach(e=>e.classList.add('hidden'));
+  if(n===1){
+    if(!V('selState')||!V('selRegion')||!V('selTerr')){show('e1');return false;}
+  }
+  if(n===2&&!selRec){show('e2');return false;}
+  return true;
+}
+
+function updProg(n){
+  [1,2,3,4].forEach(i=>{
+    Q('d'+i).className='pdot'+(i<n?' done':i===n?' cur':'');
+    Q('lb'+i).className='plab'+(i<n?' done':i===n?' cur':'');
+    if(i<4)Q('l'+i).className='pline'+(i<n?' done':'');
+  });
+}
+
+/* ════════════════════════════════════
+   DROPDOWNS
+════════════════════════════════════ */
+const uniq=a=>[...new Set(a.filter(Boolean))].sort();
+function rebuildDDs(){
+  fill('selState', uniq(fDS.map(r=>r.state)),'-- Select State --');
+  fill('selRegion',[],'-- Select Region --');
+  fill('selTerr',  [],'-- Select Territory --');
+  Q('terrInfo').style.display='none';
+  Q('dsNote').textContent=fDS.length?`${fDS.length} farmer records loaded`:'⚠️ No farmer master data loaded yet. Admin > Upload (Excel) or connect Google Sheet.';
+}
+function fill(id,items,ph){
+  Q(id).innerHTML=`<option value="">${ph}</option>`+items.map(x=>`<option>${x}</option>`).join('');
+}
+function onState(){
+  const st=V('selState');
+  const filtered=fDS.filter(r=>r.state===st);
+  fill('selRegion',uniq(filtered.map(r=>r.region)),'-- Select Region --');
+  fill('selTerr',[],'-- Select Territory --');
+  Q('terrInfo').style.display='none';
+  selRec=null;isNew=false;
+  resetMobSearch();
+}
+function onRegion(){
+  const st=V('selState'),rg=V('selRegion');
+  const filtered=fDS.filter(r=>r.state===st&&r.region===rg);
+  fill('selTerr',uniq(filtered.map(r=>r.territory)),'-- Select Territory --');
+  Q('terrInfo').style.display='none';
+  selRec=null;isNew=false;
+  resetMobSearch();
+}
+function onTerr(){
+  const t=V('selTerr'); const ti=Q('terrInfo');
+  if(!t){ti.style.display='none';return;}
+  const pool=fDS.filter(r=>r.territory===t);
+  ti.textContent=`ℹ️ ${pool.length} records in this territory`;
+  ti.style.display='block';
+  selRec=null;isNew=false;
+  resetMobSearch();
+}
+function resetMobSearch(){
+  Q('mobIn').value='';
+  Q('mobHint').textContent='Enter 10 digits to search';
+  Q('mobHint').style.color='var(--g4)';
+  ['foundBox','nfBox','newTag'].forEach(id=>Q(id).classList.add('hidden'));
+}
+
+/* ════════════════════════════════════
+   MOBILE SEARCH - 10 digit lookup only
+════════════════════════════════════ */
+function onMob(raw){
+  const mob=raw.replace(/\D/g,'').slice(0,10);
+  Q('mobIn').value=mob;
+  selRec=null;isNew=false;
+  ['foundBox','nfBox','newTag'].forEach(id=>Q(id).classList.add('hidden'));
+
+  if(mob.length<10){
+    Q('mobHint').textContent=`${mob.length}/10 digits`;
+    Q('mobHint').style.color='var(--g4)'; return;
+  }
+
+  if(subMobs.has(mob)){
+    Q('mobHint').textContent='⚠️ Already submitted - duplicate not allowed';
+    Q('mobHint').style.color='var(--rd)'; return;
+  }
+
+  const hit=fDS.find(r=>r.mobile===mob);
+
+  if(hit){
+    selRec=hit;isNew=false;
+    Q('afName').value=hit.farmer_name;
+    Q('afMob').value=hit.mobile;
+    Q('afVil').value=hit.village||'';
+    Q('afTerr').value=hit.territory;
+    Q('foundBadge').innerHTML='✅ Found: <strong>'+esc(hit.farmer_name)+'</strong> - '+esc(hit.village);
+    Q('foundBox').classList.remove('hidden');
+    Q('mobHint').textContent='✅ Record found';
+    Q('mobHint').style.color='var(--gd)';
+  } else {
+    Q('nfBox').classList.remove('hidden');
+    Q('nrName').value='';Q('nrVil').value='';
+    Q('mobHint').textContent='Not found - add as new below';
+    Q('mobHint').style.color='var(--am)';
+  }
+}
+
+function confirmNew(){
+  const nm=Q('nrName').value.trim(),vil=Q('nrVil').value.trim(),mob=Q('mobIn').value;
+  if(!nm){Q('nrErr').textContent='⚠️ Name required';show('nrErr');return;}
+  if(!vil){Q('nrErr').textContent='⚠️ Village required';show('nrErr');return;}
+  Q('nrErr').classList.add('hidden');
+  isNew=true;
+  selRec={farmer_name:nm,mobile:mob,village:vil,territory:V('selTerr'),state:V('selState'),region:V('selRegion')};
+  Q('afName').value=nm;Q('afMob').value=mob;Q('afVil').value=vil;Q('afTerr').value=V('selTerr');
+  Q('foundBadge').innerHTML='✅ New: <strong>'+esc(nm)+'</strong> - '+esc(vil);
+  Q('foundBox').classList.remove('hidden');
+  Q('nfBox').classList.add('hidden');
+  Q('newTag').classList.remove('hidden');
+}
+
+/* ════════════════════════════════════
+   Q1 YES/NO - skip if No
+════════════════════════════════════ */
+function onApplied(v){Q('fRest').classList.toggle('skip-block',v==='No');}
+function clearWheatStage(){
+  document.querySelectorAll('input[name="q11_wheat_stage"]').forEach(i=>{i.checked=false;i.closest('.ri').classList.remove('on');});
+}
+
+/* ════════════════════════════════════
+   RADIO / CHECKBOX / RATING / COND
+════════════════════════════════════ */
+function pickR(el){
+  const nm=el.querySelector('input').name;
+  document.querySelectorAll(`input[name="${nm}"]`).forEach(i=>i.closest('.ri').classList.remove('on'));
+  el.classList.add('on'); el.querySelector('input').checked=true;
+}
+function pickC(el){
+  const inp=el.querySelector('input');
+  const isNone=inp.value.includes('None of the Above');
+  const willCheck=!inp.checked;
+  if(willCheck){
+    document.querySelectorAll('#benefitsCG input[type=checkbox]').forEach(cb=>{
+      const cbNone=cb.value.includes('None of the Above');
+      if(isNone ? cb!==inp : cbNone){cb.checked=false;cb.closest('.ci').classList.remove('on');}
+    });
+  }
+  inp.checked=willCheck;
+  el.classList.toggle('on',willCheck);
+}
+function showCond(id){const e=Q(id);if(e)e.classList.add('show');}
+function hideCond(id){const e=Q(id);if(e)e.classList.remove('show');}
+function setRat(gid,fn,val){
+  document.querySelectorAll('#'+gid+' .rbtn').forEach((b,i)=>b.classList.toggle('on',i<val));
+  document.querySelectorAll(`[name="${fn}"]`).forEach(e=>{if(e.type==='hidden')e.value=val;});
+}
+
+/* ════════════════════════════════════
+   SELFIE - camera + GPS
+════════════════════════════════════ */
+function setGeo(msg,cls){
+  const g=Q('geoInfo'); g.innerHTML=msg; g.className='geo-info '+(cls||'');
+}
+function btns(open,cap,retake){
+  Q('btnOpenCam').classList.toggle('hidden',!open);
+  Q('btnCapture').classList.toggle('hidden',!cap);
+  Q('btnRetake').classList.toggle('hidden',!retake);
+}
+function getPosition(){
+  return new Promise((res,rej)=>{
+    if(!navigator.geolocation){rej(new Error('Location is not supported on this device/browser.'));return;}
+    navigator.geolocation.getCurrentPosition(res,
+      err=>rej(new Error(err.code===1
+        ? 'Location permission denied. Please allow Location for this site and try again.'
+        : 'Could not get location. Switch on GPS / Location and try again.')),
+      {enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  });
+}
+
+async function openCam(){
+  Q('e3').classList.add('hidden');
+  // ask for location permission early so the prompt does not delay the photo
+  if(navigator.geolocation) navigator.geolocation.getCurrentPosition(()=>{},()=>{},{timeout:8000});
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    // old browser / non-secure page → use phone's own camera app instead
+    setGeo('ℹ️ Live camera not available here - opening phone camera…','');
+    Q('selfieFile').value=''; Q('selfieFile').click(); return;
+  }
+  try{
+    stopCam();
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
+    const v=Q('camVideo');
+    v.srcObject=camStream; v.classList.remove('hidden');
+    Q('selfiePrev').classList.add('hidden'); Q('selfiePh').classList.add('hidden');
+    Q('selfieBox').className='selfie-box live';
+    btns(false,true,false);
+    setGeo('📍 Location will be captured when you click the photo.','');
+  }catch(e){
+    setGeo('⚠️ Camera could not be opened ('+esc(e.name||'error')+'). Opening phone camera instead…','bad');
+    Q('selfieFile').value=''; Q('selfieFile').click();
+  }
+}
+function stopCam(){
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+  const v=Q('camVideo'); if(v){v.srcObject=null;v.classList.add('hidden');}
+}
+
+async function capturePhoto(){
+  const v=Q('camVideo');
+  if(!v.videoWidth){setGeo('⚠️ Camera not ready yet - wait a second and try again.','bad');return;}
+  Q('btnCapture').disabled=true;
+  setGeo('⏳ Getting location…','');
+  // freeze the frame right away
+  const c=document.createElement('canvas');
+  c.width=v.videoWidth; c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  try{
+    const pos=await getPosition();
+    setGeo('⏳ Finding place name…','');
+    await finishSelfie(c,pos);
+    stopCam();
+  }catch(e){
+    setGeo('⚠️ '+esc(e.message)+' <br>Camera is still open - fix it and click the photo again.','bad');
+  }
+  Q('btnCapture').disabled=false;
+}
+
+function onFallbackFile(ev){
+  const f=ev.target.files&&ev.target.files[0]; if(!f)return;
+  setGeo('⏳ Getting location…','');
+  const img=new Image();
+  img.onload=async()=>{
+    const c=document.createElement('canvas');
+    c.width=img.naturalWidth; c.height=img.naturalHeight;
+    c.getContext('2d').drawImage(img,0,0);
+    URL.revokeObjectURL(img.src);
+    try{ const pos=await getPosition(); setGeo('⏳ Finding place name…',''); await finishSelfie(c,pos); }
+    catch(e){
+      setGeo('⚠️ '+esc(e.message)+' <br>Tap <strong>Open Camera</strong> to try again.','bad');
+      btns(true,false,false);
+    }
+  };
+  img.onerror=()=>setGeo('⚠️ Could not read the photo. Please try again.','bad');
+  img.src=URL.createObjectURL(f);
+}
+
+// place name from lat/long (free services, no key). Never blocks the survey if it fails.
+async function fetchJSON(url,ms){
+  const ac=new AbortController(); const t=setTimeout(()=>ac.abort(),ms);
+  try{ const r=await fetch(url,{signal:ac.signal}); if(!r.ok) throw new Error('http '+r.status); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+async function reverseGeocode(lat,lon){
+  try{
+    const j=await fetchJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&addressdetails=1&accept-language=en&lat=${lat}&lon=${lon}`,8000);
+    const a=j.address||{};
+    const local=a.village||a.hamlet||a.suburb||a.neighbourhood||a.town||a.city||a.municipality||'';
+    const dist=a.state_district||a.county||a.city_district||'';
+    const parts=[local,dist,a.state].filter((x,i,arr)=>x&&arr.indexOf(x)===i);
+    if(parts.length) return {short:parts.join(', '),full:j.display_name||parts.join(', ')};
+  }catch(e){}
+  try{
+    const j=await fetchJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,8000);
+    const parts=[j.locality,j.city,j.principalSubdivision].filter((x,i,arr)=>x&&arr.indexOf(x)===i);
+    if(parts.length) return {short:parts.join(', '),full:parts.join(', ')+(j.countryName?', '+j.countryName:'')};
+  }catch(e){}
+  return {short:'',full:''};
+}
+
+// shrink + stamp place/lat/long/time on photo, store, show preview
+async function finishSelfie(srcCanvas,pos){
+  const lat=pos.coords.latitude, lon=pos.coords.longitude, acc=Math.round(pos.coords.accuracy||0);
+  const place=await reverseGeocode(lat,lon);
+  const takenAt=new Date();
+  const maxW=720, sc=Math.min(1,maxW/srcCanvas.width);
+  const c=Q('selfieCanvas');
+  c.width=Math.round(srcCanvas.width*sc); c.height=Math.round(srcCanvas.height*sc);
+  const x=c.getContext('2d');
+  x.drawImage(srcCanvas,0,0,c.width,c.height);
+  const lines=[];
+  if(place.short) lines.push(place.short);
+  lines.push(`Lat ${lat.toFixed(6)}  Long ${lon.toFixed(6)}`);
+  lines.push(takenAt.toLocaleString('en-IN'));
+  const fs=Math.max(12,Math.round(c.width*0.032)), lh=Math.round(fs*1.4), barH=lh*lines.length+Math.round(fs*0.6);
+  x.fillStyle='rgba(0,0,0,.6)'; x.fillRect(0,c.height-barH,c.width,barH);
+  x.fillStyle='#fff'; x.font=`600 ${fs}px sans-serif`; x.textBaseline='middle';
+  lines.forEach((t,i)=>{
+    while(t.length>4&&x.measureText(t).width>c.width-20) t=t.slice(0,-2);
+    x.fillText(t,10,c.height-barH+Math.round(fs*0.3)+lh*(i+0.5));
+  });
+  const dataUrl=c.toDataURL('image/jpeg',0.72);
+  selfie={dataUrl,lat:lat.toFixed(6),lon:lon.toFixed(6),acc,place:place.short,address:place.full,takenAt:takenAt.toLocaleString('en-IN')};
+  const p=Q('selfiePrev'); p.src=dataUrl; p.classList.remove('hidden');
+  Q('selfiePh').classList.add('hidden');
+  Q('selfieBox').className='selfie-box done';
+  btns(false,false,true);
+  setGeo(`✅ Photo captured<br>📍 Place: <strong>${esc(place.full||'(place name not available, coordinates saved)')}</strong><br>Latitude: <strong>${selfie.lat}</strong> · Longitude: <strong>${selfie.lon}</strong> (±${acc} m)`,'ok');
+}
+
+function retakePhoto(){
+  selfie=null;
+  Q('selfiePrev').src=''; Q('selfiePrev').classList.add('hidden');
+  Q('geoInfo').className='geo-info hidden';
+  Q('selfieBox').className='selfie-box';
+  openCam();
+}
+function resetSelfie(){
+  stopCam(); selfie=null;
+  Q('selfiePrev').src=''; Q('selfiePrev').classList.add('hidden');
+  Q('selfiePh').classList.remove('hidden');
+  Q('selfieBox').className='selfie-box';
+  Q('geoInfo').className='geo-info hidden';
+  btns(true,false,false);
+}
+
+/* ════════════════════════════════════
+   SUBMIT
+════════════════════════════════════ */
+function submitSurvey(){
+  if(!selRec){Q('e3').textContent='⚠️ Please go back and select a farmer.';show('e3');return;}
+  if(!selfie){
+    Q('e3').textContent='⚠️ Selfie with farmer is required - open the camera and click a photo before submitting.';
+    show('e3'); Q('selfieBox').scrollIntoView({behavior:'smooth',block:'center'}); return;
+  }
+  Q('e3').classList.add('hidden');
+  const skipRest = (document.querySelector('input[name="q1_applied"]:checked')||{}).value==='No';
+  const fd={};
+  Q('FQ').querySelectorAll('[name]').forEach(el=>{
+    if(skipRest && Q('fRest').contains(el)) return;   // ignore answers hidden by "No"
+    const n=el.name;
+    if(el.type==='radio'){if(el.checked)fd[n]=el.value;}
+    else if(el.type==='checkbox'){if(el.checked)fd[n]=fd[n]?fd[n]+'; '+el.value:el.value;}
+    else if(el.type==='hidden'){if(el.value)fd[n]=el.value;}
+    else{if((el.value||'').trim())fd[n]=el.value.trim();}
+  });
+  const rec={
+    ref_id:          'TG-'+Date.now(),
+    timestamp:       new Date().toLocaleString('en-IN'),
+    survey_type:     'farmer',
+    submitter_name:  submitterName,
+    submitter_email: submitterEmail,
+    is_new:          isNew?'New (Added on field)':'Existing (Master data)',
+    farmer_name:     selRec.farmer_name,
+    mobile:          selRec.mobile,
+    village:         selRec.village||'',
+    territory:       selRec.territory,
+    state:           V('selState'),
+    region:          V('selRegion'),
+    ...fd,
+    selfie_latitude:  selfie.lat,
+    selfie_longitude: selfie.lon,
+    selfie_place:     selfie.place,
+    selfie_address:   selfie.address,
+    selfie_accuracy_m:selfie.acc,
+    selfie_taken_at:  selfie.takenAt,
+    selfie_map_link:  `https://www.google.com/maps?q=${selfie.lat},${selfie.lon}`
+  };
+  // local backup - photo itself is NOT kept in browser storage (too big)
+  subs.push({...rec,selfie_photo:'captured'});
+  subMobs.add(selRec.mobile);
+  try{
+    localStorage.setItem('tg_subs',JSON.stringify(subs));
+    localStorage.setItem('tg_mobs',JSON.stringify([...subMobs]));
+  }catch(e){}
+  Q('refid').textContent='Reference ID: '+rec.ref_id;
+  const payload={...rec,selfie_base64:selfie.dataUrl.split(',')[1],selfie_mime:'image/jpeg'};
+  stopCam();
+  step=4; showStep(4);
+  postWH(payload);
+}
+
+async function postWH(data){
+  const url=WH||'';
+  const ind=Q('syncInd');
+  if(!url){ind.innerHTML='<span class="synctag fail">⚠️ No webhook - saved locally only (photo not saved)</span>';return;}
+  ind.innerHTML='<span class="synctag" style="background:var(--g1);color:var(--g6)">🔄 Syncing…</span>';
+  try{
+    await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)});
+    ind.innerHTML='<span class="synctag ok">✅ Synced to Google Sheets</span>';
+  }catch(e){
+    ind.innerHTML='<span class="synctag fail">❌ Sync failed - saved locally as backup (photo not saved)</span>';
+  }
+}
+
+/* ════════════════════════════════════
+   RESET
+════════════════════════════════════ */
+function reset(){
+  selRec=null;isNew=false;
+  Q('selState').value='';
+  fill('selRegion',[],'-- Select Region --');
+  fill('selTerr',  [],'-- Select Territory --');
+  Q('mobIn').value='';
+  Q('mobHint').textContent='Enter 10 digits to search';
+  Q('mobHint').style.color='var(--g4)';
+  ['foundBox','nfBox','newTag'].forEach(id=>Q(id).classList.add('hidden'));
+  ['afName','afMob','afVil','afTerr'].forEach(id=>Q(id).value='');
+  document.querySelectorAll('.ri,.ci').forEach(el=>{el.classList.remove('on');const i=el.querySelector('input');if(i)i.checked=false;});
+  document.querySelectorAll('.rbtn').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.cond').forEach(c=>c.classList.remove('show'));
+  document.querySelectorAll('#FQ [name]').forEach(el=>{if(el.type!=='radio'&&el.type!=='checkbox')el.value='';});
+  document.querySelectorAll('.skip-block').forEach(el=>el.classList.remove('skip-block'));
+  Q('terrInfo').style.display='none';
+  resetSelfie();
+  // Keep submitter details so field officer doesn't re-enter each survey
+  step=1; showStep(1);
+}
+
+/* ════════════════════════════════════
+   ADMIN STATS
+════════════════════════════════════ */
+function updateStats(){
+  const tod=new Date().toDateString();
+  Q('stT').textContent=subs.length;
+  Q('stTd').textContent=subs.filter(s=>{try{return new Date(s.timestamp).toDateString()===tod;}catch{return false;}}).length;
+  const em=Q('emptyA'),tw=Q('tWrap');
+  if(!subs.length){em.style.display='block';tw.style.display='none';return;}
+  em.style.display='none';tw.style.display='block';
+  Q('tbody').innerHTML=subs.map((s,i)=>`
+    <tr><td>${i+1}</td>
+    <td style="font-family:monospace;font-size:9px">${esc(s.ref_id)}</td>
+    <td>${esc(s.timestamp)}</td>
+    <td>${esc(s.submitter_name||'-')}${s.is_new&&s.is_new.includes('New')?'<span class="bdg bN">NEW</span>':''}</td>
+    <td>${esc(s.farmer_name)}</td><td>${esc(s.mobile)}</td><td>${esc(s.territory)}</td>
+    <td>${s.selfie_latitude?esc(s.selfie_latitude+', '+s.selfie_longitude):'-'}</td></tr>`).join('');
+}
+function clearSubs(){
+  if(!confirm('Delete all local submissions?'))return;
+  subs=[];subMobs=new Set();
+  localStorage.removeItem('tg_subs');localStorage.removeItem('tg_mobs');
+  updateStats();
+}
+
+/* ════════════════════════════════════
+   CSV EXPORT
+════════════════════════════════════ */
+function exportCSV(){
+  if(!subs.length){alert('No data to export.');return;}
+  const meta=['ref_id','timestamp','survey_type','submitter_name','submitter_email','is_new','farmer_name','mobile','village','territory','state','region'];
+  const qk=new Set();subs.forEach(s=>Object.keys(s).forEach(k=>{if(!meta.includes(k))qk.add(k);}));
+  const cols=[...meta,...qk];
+  const cell=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';
+  const csv=[cols,...subs.map(s=>cols.map(k=>cell(s[k])))].map(r=>r.join(',')).join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
+  a.download='TopGrain_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+
+/* ════════════════════════════════════
+   EXCEL UPLOAD - full stats
+════════════════════════════════════ */
+function loadXLS(event){
+  const file=event.target.files[0];if(!file)return;
+  const resEl=Q('fUpRes');
+  resEl.classList.remove('show');
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(ws,{defval:''});
+      if(!raw.length){resEl.style.cssText='background:var(--rl);color:var(--rd)';resEl.innerHTML='❌ File is empty.';resEl.classList.add('show');return;}
+      const parsed=raw.map(row=>{
+        const n={};
+        Object.entries(row).forEach(([k,val])=>{n[k.toLowerCase().trim().replace(/[\s_]+/g,'_')]=String(val).trim();});
+        return{
+          territory:   n.territory    ||n.territory_name||'',
+          farmer_name: n.farmer_name  ||n.name||n.farmer||'',
+          mobile:      n.mobile_number||n.mobile        ||n.phone||n.mobile_no||'',
+          village:     n.village      ||n.village_name  ||n.location||'',
+          state:       n.state        ||n.state_name    ||'',
+          region:      n.region       ||n.region_name   ||'',
+        };
+      }).filter(r=>r.farmer_name&&r.mobile);
+
+      fDS=parsed;
+      rebuildDDs();
+
+      const terrs  =uniq(parsed.map(r=>r.territory)).length;
+      const regions=uniq(parsed.map(r=>r.region)).length;
+      const states =uniq(parsed.map(r=>r.state)).length;
+
+      resEl.style.cssText='background:var(--gl);color:var(--gd)';
+      resEl.innerHTML=
+        `✅ <strong>${parsed.length} farmer records loaded</strong> · Sheet: "${esc(wb.SheetNames[0])}"<br>`+
+        `<span class="tag">📍 ${terrs} territories</span>`+
+        `<span class="tag">🗺️ ${regions} regions</span>`+
+        `<span class="tag">🏛️ ${states} states</span><br>`+
+        `<small style="color:var(--am);margin-top:6px;display:block">`+
+        `⚠️ To make permanent for all devices: paste into Google Sheets → "Farmer Master" tab.</small>`;
+      resEl.classList.add('show');
+    }catch(err){
+      resEl.style.cssText='background:var(--rl);color:var(--rd)';
+      resEl.innerHTML='❌ Error: '+esc(err.message);
+      resEl.classList.add('show');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ════════════════════════════════════
+   HELPERS
+════════════════════════════════════ */
+const Q  =id=>document.getElementById(id);
+const V  =id=>Q(id).value;
+const show=id=>Q(id).classList.remove('hidden');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+</script>
+</body>
+</html>
