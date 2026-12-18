@@ -335,7 +335,7 @@ body{font-family:'Segoe UI','Noto Sans Devanagari',system-ui,sans-serif;backgrou
           <label class="fl">Q1. Have you applied TopGrain® ? <span class="req">*</span></label>
           <div class="rg">
             <label class="ri" onclick="pickR(this);onApplied('Yes')"><input type="radio" name="q1_applied" value="Yes"><label>a. Yes</label></label>
-            <label class="ri" onclick="pickR(this);onApplied('No')"><input type="radio" name="q1_applied" value="No"><label>b. No (skips to selfie)</label></label>
+            <label class="ri" onclick="pickR(this);onApplied('No')"><input type="radio" name="q1_applied" value="No"><label>b. No (skips to Q11)</label></label>
           </div>
         </div>
 
@@ -432,7 +432,11 @@ body{font-family:'Segoe UI','Noto Sans Devanagari',system-ui,sans-serif;backgrou
             <textarea class="fta" name="q9_tank_mix" placeholder="a. ___________&#10;b. ___________"></textarea>
           </div>
 
-          <div class="sh">Section D - Overall Feedback</div>
+        </div><!-- /fRest -->
+
+        <div class="sh">Section D - Overall Feedback</div>
+
+        <div id="fSat">
 
           <!-- Q10 satisfaction -->
           <div class="fg">
@@ -452,13 +456,18 @@ body{font-family:'Segoe UI','Noto Sans Devanagari',system-ui,sans-serif;backgrou
             <div class="rlbs"><span>1 = Very Poor</span><span>10 = Highly Satisfied</span></div>
             <input type="hidden" name="q10_satisfaction" id="hq10">
           </div>
+        </div><!-- /fSat -->
 
           <!-- Q11 wheat -->
           <div class="fg">
             <label class="fl">Q11. Will you use TopGrain® in the upcoming wheat season also? <span class="req">*</span></label>
             <div class="rg">
-              <label class="ri" onclick="pickR(this);showCond('wheatStageBox')"><input type="radio" name="q11_use_in_wheat" value="Yes"><label>a. Yes</label></label>
-              <label class="ri" onclick="pickR(this);hideCond('wheatStageBox');clearWheatStage()"><input type="radio" name="q11_use_in_wheat" value="No"> <label>b. No</label></label>
+              <label class="ri" onclick="pickR(this);onWheat('Yes')"><input type="radio" name="q11_use_in_wheat" value="Yes"><label>a. Yes</label></label>
+              <label class="ri" onclick="pickR(this);onWheat('No')"><input type="radio" name="q11_use_in_wheat" value="No"> <label>b. No</label></label>
+            </div>
+            <div class="cond" id="wheatAcreBox">
+              <label class="fl" style="margin-bottom:4px">Area under TopGrain® in wheat (acre) <span class="req">*</span></label>
+              <input type="text" class="fi" name="q11_wheat_acre" id="wheatAcre" inputmode="numeric" pattern="[0-9]*" placeholder="Enter acres (numbers only, 1 to 200)" oninput="onAcre(this)">
             </div>
             <div class="cond" id="wheatStageBox">
               <label class="fl" style="margin-bottom:7px">गेहूं में TopGrain® - उपयोग की अवस्था</label>
@@ -469,14 +478,13 @@ body{font-family:'Segoe UI','Noto Sans Devanagari',system-ui,sans-serif;backgrou
           </div>
 
           <!-- Q12 promote -->
-          <div class="fg">
+          <div class="fg" id="fPromote">
             <label class="fl">Q12. Will you promote TopGrain® to other farmers? <span class="req">*</span></label>
             <div class="rg">
               <label class="ri" onclick="pickR(this)"><input type="radio" name="q12_promote" value="Yes"><label>a. Yes</label></label>
               <label class="ri" onclick="pickR(this)"><input type="radio" name="q12_promote" value="No"> <label>b. No</label></label>
             </div>
           </div>
-        </div><!-- /fRest -->
 
         <!-- Q13 SELFIE (always required, never greyed out) -->
         <div class="sh">Section E - Selfie with Farmer</div>
@@ -620,12 +628,15 @@ body{font-family:'Segoe UI','Noto Sans Devanagari',system-ui,sans-serif;backgrou
    ▶ Re-upload this file to GitHub/Netlify after setting this.
 ════════════════════════════════════ */
 const ADMIN_PW = 'TopGrain@2025';
-const BAKED_WH = 'https://script.google.com/macros/s/AKfycbzyq4CVbzHTPlok4ZJHt3Jidb8LBZ-ye-HSl8wrXwAQIBxzHhp7uxAeZu26wxZV0uJm/exec'; 
+const BAKED_WH = 'https://script.google.com/macros/s/AKfycbzyq4CVbzHTPlok4ZJHt3Jidb8LBZ-ye-HSl8wrXwAQIBxzHhp7uxAeZu26wxZV0uJm/exec';
+
 /* ════════════════════════════════════
    STATE
 ════════════════════════════════════ */
 let step=1, selRec=null, isNew=false, adminOK=false, pendT=null;
-let fDS=[];
+let fDS=[];            // location rows (remote mode) or full farmer rows (Excel upload mode)
+let remoteMode=true;   // true = farmer details are looked up one by one on the server
+let lookupSeq=0;
 let submitterName='', submitterEmail='', submitterConfirmed=false;
 let subs    = JSON.parse(localStorage.getItem('tg_subs')||'[]');
 let subMobs = new Set(JSON.parse(localStorage.getItem('tg_mobs')||'[]'));
@@ -637,10 +648,10 @@ let camStream=null, selfie=null;   // selfie = {dataUrl, lat, lon, acc, takenAt}
    INIT
 ════════════════════════════════════ */
 window.onload = async () => {
-  openSubmitterModal();               // submitter details are mandatory before starting
+  openSubmitterModal();               // name, email and access code are mandatory before starting
   if (WH) {
     Q('whIn').value = WH;
-    setWhSt('⏳ Loading master data from Google Sheets…','var(--am)');
+    setWhSt('⏳ Loading locations from Google Sheets…','var(--am)');
     await fetchMaster();
   } else {
     rebuildDDs();
@@ -653,18 +664,27 @@ window.addEventListener('pagehide', stopCam);
    FETCH MASTER FROM GOOGLE SHEETS
 ════════════════════════════════════ */
 async function fetchMaster() {
+  // Only State / Region / Territory lists are downloaded. Farmer names and mobile
+  // numbers are NOT sent to the browser; each farmer is looked up by mobile number.
   try {
-    const fr = await fetch(WH+'?action=farmer_master').then(r=>r.json());
-    fDS = (fr.status==='ok'&&fr.data&&fr.data.length) ? fr.data : [];
+    const fr = await fetch(WH+'?action=locations').then(r=>r.json());
+    if(fr.status!=='ok') throw new Error(fr.message||'bad response');
+    fDS = fr.data||[]; remoteMode=true;
     const ft=uniq(fDS.map(r=>r.territory)).length;
     const fr2=uniq(fDS.map(r=>r.region)).length;
     const fs=uniq(fDS.map(r=>r.state)).length;
-    setWhSt(fDS.length===0?'⚠️ Connected, but the Farmer Master sheet is empty':`✅ ${fDS.length} farmer records · ${ft} territories · ${fr2} regions · ${fs} states`,fDS.length?'var(--gd)':'var(--am)');
+    const tot=fDS.reduce((a,r)=>a+(+r.count||0),0);
+    setWhSt(fDS.length===0?'⚠️ Connected, but the Farmer Master sheet is empty':`✅ ${tot} farmers · ${ft} territories · ${fr2} regions · ${fs} states`,fDS.length?'var(--gd)':'var(--am)');
     rebuildDDs();
   } catch(e) {
     fDS=[]; rebuildDDs();
-    setWhSt('⚠️ Could not reach Google Sheets - no master data loaded','var(--rd)');
+    setWhSt('⚠️ Could not reach Google Sheets - no location data loaded','var(--rd)');
   }
+}
+async function lookupFarmer(mob){
+  const r=await fetch(WH+'?action=farmer_lookup&mobile='+encodeURIComponent(mob)).then(x=>x.json());
+  if(r.status!=='ok') throw new Error(r.message||'bad response');
+  return r.found?r.farmer:null;
 }
 
 /* ════════════════════════════════════
@@ -712,7 +732,7 @@ function logout(){adminOK=false;showTab('S',Q('tbS'));}
 function saveWH(){
   WH=Q('whIn').value.trim();
   localStorage.setItem('tg_wh',WH);
-  if(WH){setWhSt('⏳ Loading master data…','var(--am)');fetchMaster();}
+  if(WH){setWhSt('⏳ Loading locations…','var(--am)');fetchMaster();}
   else setWhSt('','');
 }
 function setWhSt(m,c){Q('whSt').textContent=m;Q('whSt').style.color=c;}
@@ -769,7 +789,7 @@ function rebuildDDs(){
   fill('selRegion',[],'-- Select Region --');
   fill('selTerr',  [],'-- Select Territory --');
   Q('terrInfo').style.display='none';
-  Q('dsNote').textContent=fDS.length?`${fDS.length} farmer records loaded`:'⚠️ No farmer master data loaded yet. Admin > Upload (Excel) or connect Google Sheet.';
+  Q('dsNote').textContent=fDS.length?(remoteMode?`${uniq(fDS.map(r=>r.territory)).length} territories loaded`:`${fDS.length} farmer records loaded`):'⚠️ No master data loaded yet. Admin > Upload (Excel) or connect Google Sheet.';
 }
 function fill(id,items,ph){
   Q(id).innerHTML=`<option value="">${ph}</option>`+items.map(x=>`<option>${x}</option>`).join('');
@@ -795,7 +815,8 @@ function onTerr(){
   const t=V('selTerr'); const ti=Q('terrInfo');
   if(!t){ti.style.display='none';return;}
   const pool=fDS.filter(r=>r.territory===t);
-  ti.textContent=`ℹ️ ${pool.length} records in this territory`;
+  const n=remoteMode?pool.reduce((a,r)=>a+(+r.count||0),0):pool.length;
+  ti.textContent=`ℹ️ ${n} records in this territory`;
   ti.style.display='block';
   selRec=null;isNew=false;
   resetMobSearch();
@@ -810,9 +831,10 @@ function resetMobSearch(){
 /* ════════════════════════════════════
    MOBILE SEARCH - 10 digit lookup only
 ════════════════════════════════════ */
-function onMob(raw){
+async function onMob(raw){
   const mob=raw.replace(/\D/g,'').slice(0,10);
   Q('mobIn').value=mob;
+  lookupSeq++;
   selRec=null;isNew=false;
   ['foundBox','nfBox','newTag'].forEach(id=>Q(id).classList.add('hidden'));
 
@@ -826,7 +848,20 @@ function onMob(raw){
     Q('mobHint').style.color='var(--rd)'; return;
   }
 
-  const hit=fDS.find(r=>r.mobile===mob);
+  let hit=null;
+  if(remoteMode&&WH){
+    const my=++lookupSeq;
+    Q('mobHint').textContent='🔎 Searching…'; Q('mobHint').style.color='var(--g4)';
+    try{ hit=await lookupFarmer(mob); }
+    catch(e){
+      if(my!==lookupSeq) return;
+      Q('mobHint').textContent='⚠️ Could not reach server. Check internet and re-enter the number.';
+      Q('mobHint').style.color='var(--rd)'; return;
+    }
+    if(my!==lookupSeq) return;      // user typed something else meanwhile
+  } else {
+    hit=fDS.find(r=>r.mobile===mob)||null;
+  }
 
   if(hit){
     selRec=hit;isNew=false;
@@ -863,9 +898,31 @@ function confirmNew(){
 /* ════════════════════════════════════
    Q1 YES/NO - skip if No
 ════════════════════════════════════ */
-function onApplied(v){Q('fRest').classList.toggle('skip-block',v==='No');}
-function clearWheatStage(){
-  document.querySelectorAll('input[name="q11_wheat_stage"]').forEach(i=>{i.checked=false;i.closest('.ri').classList.remove('on');});
+/* Flow:
+   Q1 = Yes : Q2 ... Q12 all asked (wheat = Yes shows "correct stage")
+   Q1 = No  : Q2-Q10 skipped -> Q11 asked
+              Q11 = Yes -> acre box (1-200) -> Q12 -> selfie
+              Q11 = No  -> Q12 skipped -> selfie                       */
+const getV=n=>(document.querySelector(`input[name="${n}"]:checked`)||{}).value||'';
+function onApplied(){updateFlow();}
+function onWheat(){updateFlow();}
+function updateFlow(){
+  const applied=getV('q1_applied'), wheat=getV('q11_use_in_wheat');
+  const notUsed=applied==='No';
+  Q('fRest').classList.toggle('skip-block',notUsed);
+  Q('fSat').classList.toggle('skip-block',notUsed);
+  Q('fPromote').classList.toggle('skip-block',notUsed&&wheat==='No');
+  const showStage=wheat==='Yes'&&applied!=='No', showAcre=wheat==='Yes'&&notUsed;
+  Q('wheatStageBox').classList.toggle('show',showStage);
+  Q('wheatAcreBox').classList.toggle('show',showAcre);
+  if(!showStage) document.querySelectorAll('input[name="q11_wheat_stage"]').forEach(i=>{i.checked=false;i.closest('.ri').classList.remove('on');});
+  if(!showAcre) Q('wheatAcre').value='';
+}
+// acre: digits only, 1 to 200
+function onAcre(el){
+  let v=el.value.replace(/\D/g,'').replace(/^0+/,'');
+  if(v!==''&&parseInt(v,10)>200) v='200';
+  el.value=v;
 }
 
 /* ════════════════════════════════════
@@ -1064,10 +1121,20 @@ function submitSurvey(){
     show('e3'); Q('selfieBox').scrollIntoView({behavior:'smooth',block:'center'}); return;
   }
   Q('e3').classList.add('hidden');
-  const skipRest = (document.querySelector('input[name="q1_applied"]:checked')||{}).value==='No';
+  const applied=getV('q1_applied'), wheat=getV('q11_use_in_wheat');
+  const skipRest = applied==='No';
+  const skipPromote = applied==='No' && wheat==='No';
+  if(skipRest && wheat==='Yes'){
+    const a=parseInt(Q('wheatAcre').value,10);
+    if(!(a>=1&&a<=200)){
+      Q('e3').textContent='⚠️ Please enter wheat area in acres (number from 1 to 200).';
+      show('e3'); Q('wheatAcre').scrollIntoView({behavior:'smooth',block:'center'}); Q('wheatAcre').focus(); return;
+    }
+  }
   const fd={};
   Q('FQ').querySelectorAll('[name]').forEach(el=>{
-    if(skipRest && Q('fRest').contains(el)) return;   // ignore answers hidden by "No"
+    if(skipRest && (Q('fRest').contains(el)||Q('fSat').contains(el))) return;   // answers skipped by "No"
+    if(skipPromote && Q('fPromote').contains(el)) return;
     const n=el.name;
     if(el.type==='radio'){if(el.checked)fd[n]=el.value;}
     else if(el.type==='checkbox'){if(el.checked)fd[n]=fd[n]?fd[n]+'; '+el.value:el.value;}
@@ -1214,7 +1281,7 @@ function loadXLS(event){
         };
       }).filter(r=>r.farmer_name&&r.mobile);
 
-      fDS=parsed;
+      fDS=parsed; remoteMode=false;
       rebuildDDs();
 
       const terrs  =uniq(parsed.map(r=>r.territory)).length;
